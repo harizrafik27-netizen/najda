@@ -77,8 +77,12 @@ function ago(ts){var s=Math.max(0,Math.floor((Date.now()-new Date(ts))/1000));re
 function place(x){return (WN[x.wilaya_code]||'')+(x.commune_id?' - '+(CN[x.commune_id]||''):'')}
 $('snd').onclick=function(){mute=!mute;this.textContent=mute?'🔕':'🔔'};
 $('go').onclick=async function(){$('er').textContent='';beep();
- var r=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
- if(r.error){$('er').textContent='بيانات الدخول غير صحيحة.';return}start()};
+ if(!sb){$('er').textContent='لم يتم ضبط config.js (url و key).';return}
+ try{var r=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
+  if(r.error){var m=String(r.error.message||'');
+   $('er').textContent=/invalid login/i.test(m)?'البريد أو كلمة السر غير صحيحة.':/not confirmed/i.test(m)?'البريد غير مؤكد. فعّله من Supabase.':/api key|apikey|invalid.*key/i.test(m)?'مفتاح Supabase في config.js غير صحيح.':'خطأ: '+m;return}
+ }catch(e){$('er').textContent='تعذّر الاتصال: '+((e&&e.message)||e);return}
+ start()};
 $('out').onclick=async function(){await sb.auth.signOut();location.reload()};
 $('pw').onkeydown=function(e){if(e.key==='Enter')$('go').click()};
 async function load(){var r=await sb.from('incidents').select('*').order('created_at',{ascending:false}).limit(400);(r.data||[]).forEach(function(x){items[x.id]=x});draw()}
